@@ -1,0 +1,8 @@
+{
+  "appId": "hk.td.rates",
+  "appName": "香港定存比較",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

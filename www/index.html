@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香港銀行定存利率比較 | 港元 &amp; 美元每日更新整合平台</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="landmark" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">香港銀行定存利率整合比較</h1>
+          <p class="text-xs text-slate-500 truncate">
+            更新日期：<span id="last-updated-label" class="font-medium text-slate-700">2026-12-15</span>
+            <span class="hidden sm:inline"> · 涵蓋傳統及數字銀行</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-export-csv" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>匯出 CSV</span>
+        </button>
+        <button id="btn-open-sync" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition shadow-sm">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>每日更新 / 數據設定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Currency & Tenor Controls + KPI Cards -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Left Control Panel -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">貨幣與存期選擇</span>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1">
+            <button id="btn-curr-hkd" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">港元 HKD</button>
+            <button id="btn-curr-usd" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">美元 USD</button>
+          </div>
+        </div>
+
+        <!-- Tenor Tabs -->
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1.5">比較存款期</label>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-tenor="1M" type="button" class="tenor-btn py-2 rounded-xl text-xs sm:text-sm font-semibold border transition">1個月</button>
+            <button data-tenor="3M" type="button" class="tenor-btn py-2 rounded-xl text-xs sm:text-sm font-semibold border transition">3個月</button>
+            <button data-tenor="6M" type="button" class="tenor-btn py-2 rounded-xl text-xs sm:text-sm font-semibold border transition">6個月</button>
+            <button data-tenor="12M" type="button" class="tenor-btn py-2 rounded-xl text-xs sm:text-sm font-semibold border transition">12個月</button>
+          </div>
+        </div>
+
+        <!-- Principal Input -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="input-principal" class="text-xs font-medium text-slate-500">預計存款本金 (<span id="principal-curr-label">HKD</span>)</label>
+            <span class="text-[11px] text-slate-400">自動試算各行到期利息</span>
+          </div>
+          <div class="relative">
+            <span id="principal-prefix" class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">HK$</span>
+            <input id="input-principal" type="number" min="1" step="1000" value="100000" class="w-full pl-12 pr-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm font-semibold tabular-nums" />
+          </div>
+          <div id="quick-amounts" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+
+        <!-- USD FX Spread Option (Visible only in USD mode) -->
+        <div id="fx-spread-box" class="hidden pt-2 border-t border-slate-100 space-y-2">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input id="chk-fx-spread" type="checkbox" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span class="text-xs font-medium text-slate-700">計入「港元換美元」來回電匯差價估算淨回報</span>
+          </label>
+          <div id="fx-rates-inputs" class="hidden grid grid-cols-2 gap-2">
+            <div>
+              <label for="input-fx-sell" class="block text-[11px] text-slate-500 mb-0.5">銀行賣出美元價</label>
+              <input id="input-fx-sell" type="number" step="0.001" value="7.858" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs tabular-nums" />
+            </div>
+            <div>
+              <label for="input-fx-buy" class="block text-[11px] text-slate-500 mb-0.5">銀行買入美元價</label>
+              <input id="input-fx-buy" type="number" step="0.001" value="7.808" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs tabular-nums" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right KPI Summary Grid -->
+      <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-5 text-white shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-medium text-emerald-100">選定存期最高年利率</p>
+              <p id="kpi-best-bank" class="text-base font-bold mt-1">--</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-white/20 text-xs font-semibold" id="kpi-tenor-badge">3個月</span>
+          </div>
+          <div class="mt-4 flex items-baseline justify-between">
+            <span id="kpi-best-rate" class="text-3xl sm:text-4xl font-bold tabular-nums">--%</span>
+            <span id="kpi-best-min" class="text-xs text-emerald-100">起存額 --</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-medium text-slate-500">最高方案預計到期利息</p>
+              <p id="kpi-est-desc" class="text-xs text-slate-400 mt-0.5">以輸入本金估算</p>
+            </div>
+            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="coins" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-4">
+            <p id="kpi-est-interest" class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">--</p>
+            <p id="kpi-est-sub" class="text-xs text-slate-500 mt-1">--</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-medium text-slate-500">12個月全場最高息</p>
+            <p id="kpi-12m-bank" class="text-sm font-bold text-slate-800 mt-0.5">--</p>
+          </div>
+          <span id="kpi-12m-rate" class="text-xl font-bold text-emerald-600 tabular-nums">--%</span>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-medium text-slate-500">香港存款保障計劃上限</p>
+            <p class="text-xs text-slate-600 mt-0.5">每名存戶於每間成員銀行</p>
+          </div>
+          <span class="text-lg font-bold text-slate-900 tabular-nums">HK$80萬</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chart Section -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900" id="chart-title">港元 3個月定期存款利率排行榜 (Top 8)</h2>
+          <p class="text-xs text-slate-500">點擊長條或下方表格可查看詳情與門檻</p>
+        </div>
+        <span class="text-xs text-slate-400">年利率 (% p.a.)</span>
+      </div>
+      <div class="relative h-72 w-full">
+        <canvas id="rates-chart"></canvas>
+      </div>
+    </section>
+
+    <!-- Filters & Comparison Table -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- Filter Bar -->
+      <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-sm">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="input-search" type="text" placeholder="搜尋銀行名稱或條件 (如: 新資金, App)..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="select-bank-type" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white font-medium text-slate-700 outline-none">
+              <option value="ALL">全部銀行類別</option>
+              <option value="TRADITIONAL">傳統銀行</option>
+              <option value="DIGITAL">數字銀行 (虛擬銀行)</option>
+            </select>
+
+            <select id="select-fund-type" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white font-medium text-slate-700 outline-none">
+              <option value="ALL">全部資金要求</option>
+              <option value="NEW">須合資格新資金</option>
+              <option value="ANY">不限新舊資金</option>
+            </select>
+
+            <select id="select-sort" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white font-medium text-slate-700 outline-none">
+              <option value="rate_desc">按選定存期利率 (高至低)</option>
+              <option value="min_asc">按起存門檻 (低至高)</option>
+              <option value="bank_asc">按銀行名稱排序</option>
+            </select>
+
+            <button id="btn-toggle-fav" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+              <i data-lucide="star" class="w-3.5 h-3.5"></i>
+              <span>只看收藏 (<span id="fav-count">0</span>)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Responsive Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th class="py-3 pl-4 pr-2 w-10"></th>
+              <th class="py-3 px-3">銀行</th>
+              <th class="py-3 px-2 text-right">1個月</th>
+              <th class="py-3 px-2 text-right">3個月</th>
+              <th class="py-3 px-2 text-right">6個月</th>
+              <th class="py-3 px-2 text-right">12個月</th>
+              <th class="py-3 px-3 text-right">最低起存額</th>
+              <th class="py-3 px-3 text-right">預計利息</th>
+              <th class="py-3 px-3">資金及條件備註</th>
+              <th class="py-3 pl-2 pr-4 text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody id="rates-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+        </table>
+      </div>
+
+      <div id="empty-state" class="hidden py-12 text-center">
+        <p class="text-sm font-medium text-slate-500">找不到符合篩選條件的定期存款方案</p>
+        <button id="btn-reset-filters" type="button" class="mt-2 text-xs font-semibold text-emerald-600 hover:text-emerald-700">重設所有篩選條件</button>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-400 pb-4">
+      資料僅供參考，銀行定期存款利率及優惠隨時變動，開立前請以各銀行官方最新公佈及條款為準。
+    </footer>
+  </main>
+
+  <!-- Edit Single Rate Modal -->
+  <div id="edit-modal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900" id="edit-modal-title">編輯銀行利率</h3>
+        <button id="btn-close-edit" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="edit-rate-form" class="space-y-3">
+        <input type="hidden" id="edit-bank-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">1個月 (%)</label>
+            <input id="edit-r1" type="number" step="0.01" placeholder="留空表示不適用" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">3個月 (%)</label>
+            <input id="edit-r3" type="number" step="0.01" placeholder="留空表示不適用" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">6個月 (%)</label>
+            <input id="edit-r6" type="number" step="0.01" placeholder="留空表示不適用" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">12個月 (%)</label>
+            <input id="edit-r12" type="number" step="0.01" placeholder="留空表示不適用" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">最低起存額 (<span id="edit-curr-label">HKD</span>)</label>
+          <input id="edit-min" type="number" min="1" step="1" required class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-sm tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">條件備註</label>
+          <input id="edit-note" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-edit" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white">儲存更新</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Daily Sync & Automation Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">每日自動更新與數據管理</h3>
+          <p class="text-xs text-slate-500 mt-0.5">連結外部每日更新 JSON Feed、匯入數據，或複製免費自動爬蟲範本</p>
+        </div>
+        <button id="btn-close-sync" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Sync Tabs -->
+      <div class="flex gap-2 border-b border-slate-200 pb-2">
+        <button data-sync-tab="feed" type="button" class="sync-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold">1. 連結 JSON Feed 同步</button>
+        <button data-sync-tab="import" type="button" class="sync-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold">2. 貼上 JSON / 重設數據</button>
+        <button data-sync-tab="guide" type="button" class="sync-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold">3. 每日自動抓取部署教學</button>
+      </div>
+
+      <!-- Tab 1: Remote HTTPS JSON Feed -->
+      <div id="sync-panel-feed" class="space-y-3">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          由於香港銀行未提供公開統一的即時利率 API，純前端網頁無法直接繞過瀏覽器安全限制抓取銀行官網。您可以將下方教學的每日自動爬蟲部署至 <strong>GitHub Pages / Cloudflare</strong>，並在此貼上公開的 <code class="px-1 py-0.5 bg-slate-100 rounded">https://</code> JSON 網址，即可一鍵或每次開啟時自動同步最新利率。
+        </p>
+        <div>
+          <label for="input-feed-url" class="block text-xs font-medium text-slate-700 mb-1">公開 JSON Feed 網址 (必須為 https://)</label>
+          <div class="flex gap-2">
+            <input id="input-feed-url" type="url" placeholder="https://your-username.github.io/hk-td-rates/rates.json" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm outline-none focus:border-emerald-500" />
+            <button id="btn-fetch-feed" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shrink-0 transition">立即同步</button>
+          </div>
+        </div>
+        <div id="feed-status-msg" class="text-xs hidden rounded-xl p-3"></div>
+      </div>
+
+      <!-- Tab 2: Import / Export / Reset -->
+      <div id="sync-panel-import" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <label for="textarea-json-import" class="text-xs font-medium text-slate-700">貼上 JSON 利率數據 (格式須包含 hkd 與 usd 陣列)</label>
+          <button id="btn-download-json" type="button" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">下載目前 JSON 範本</button>
+        </div>
+        <textarea id="textarea-json-import" rows="6" placeholder='{"lastUpdated": "2026-12-16", "hkd": [...], "usd": [...]}' class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs outline-none focus:border-emerald-500"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-reset-default-data" type="button" class="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold">恢復內建 2026-12-15 數據</button>
+          <button id="btn-apply-json" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">套用 JSON 數據</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: GitHub Actions Daily Automation Guide -->
+      <div id="sync-panel-guide" class="hidden space-y-3">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          使用 <strong>GitHub Actions (免費定時任務)</strong> 每天香港時間早上 09:30 自動執行 Python 腳本更新 <code class="px-1 py-0.5 bg-slate-100 rounded">rates.json</code>，並透過 GitHub Pages 提供免 CORS 限制的公開 JSON 連結：
+        </p>
+        <div class="relative">
+          <button id="btn-copy-gha" type="button" class="absolute right-2 top-2 px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-medium">複製 YAML</button>
+          <pre id="gha-code" class="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto leading-relaxed">name: Daily HK Time Deposit Update
+on:
+  schedule:
+    - cron: '30 1 * * *' # 每日 UTC 01:30 = 香港時間 09:30
+  workflow_dispatch:
+jobs:
+  update-rates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4
+      - run: python scripts/scrape_hk_rates.py
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add rates.json
+          git commit -m "Update HKD/USD TD rates $(date +%F)" || exit 0
+          git push</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Grounded Hong Kong Time Deposit Dataset (Updated 2026-12-15)
+    const DEFAULT_DATA = {
+      lastUpdated: '2026-12-15',
+      hkd: [
+        { id: 'hkd-fubon', bank: '富邦銀行', type: 'TRADITIONAL', r1: 3.15, r3: 3.45, r6: 3.60, r12: 3.75, min: 1000000, fund: 'NEW', note: 'HK$100萬起合資格新資金，Fubon+ App/分行' },
+        { id: 'hkd-airstar', bank: '大象銀行 (前稱天星)', type: 'DIGITAL', r1: null, r3: null, r6: 3.30, r12: 3.50, min: 1000, fund: 'ANY', note: '網上牌價，低起存門檻' },
+        { id: 'hkd-public', bank: '大眾銀行(香港)', type: 'TRADITIONAL', r1: 2.60, r3: 3.00, r6: 3.10, r12: 3.35, min: 1, fund: 'ANY', note: '低於HK$10萬級別牌價；HK$50萬起12M達3.45%' },
+        { id: 'hkd-chonghing', bank: '創興銀行', type: 'TRADITIONAL', r1: 2.65, r3: 3.20, r6: 3.30, r12: 3.30, min: 5000, fund: 'ANY', note: '網上/流動理財「雲利率」(HK$5,000–499,999)' },
+        { id: 'hkd-cncbi', bank: '中信銀行(國際)', type: 'TRADITIONAL', r1: 2.38, r3: 3.30, r6: 3.30, r12: 3.25, min: 10000, fund: 'NEW', note: 'inMotion 動感銀行新資金' },
+        { id: 'hkd-icbc', bank: '工銀亞洲', type: 'TRADITIONAL', r1: 1.50, r3: 3.25, r6: 3.25, r12: 3.25, min: 50000, fund: 'NEW', note: '全新資金分行開立（98天/188天/388天）' },
+        { id: 'hkd-livi', bank: 'livi bank', type: 'DIGITAL', r1: 1.20, r3: 2.90, r6: 3.10, r12: 3.25, min: 50000, fund: 'ANY', note: 'App 開立，HK$5萬或以上適用此息率' },
+        { id: 'hkd-bea', bank: '東亞銀行', type: 'TRADITIONAL', r1: null, r3: 3.05, r6: 3.05, r12: 3.10, min: 1000, fund: 'NEW', note: '網上/手機銀行新資金（BEA GOAL等）' },
+        { id: 'hkd-scb', bank: '渣打銀行', type: 'TRADITIONAL', r1: null, r3: 2.40, r6: 2.40, r12: 3.10, min: 10000, fund: 'NEW', note: 'SC Mobile App 或網上理財新資金' },
+        { id: 'hkd-dbs', bank: '星展銀行', type: 'TRADITIONAL', r1: 2.00, r3: 2.95, r6: 2.95, r12: 2.75, min: 50000, fund: 'NEW', note: 'digibank HK/iBanking 新資金（指定登記6M達3.50%）' },
+        { id: 'hkd-welab', bank: '匯立銀行 (WeLab)', type: 'DIGITAL', r1: null, r3: 3.10, r6: 2.80, r12: 2.80, min: 1, fund: 'ANY', note: 'GoSave 2.0，App 開立' },
+        { id: 'hkd-mox', bank: 'Mox Bank', type: 'DIGITAL', r1: null, r3: 2.80, r6: 2.80, r12: 2.80, min: 1, fund: 'NEW', note: '港元新資金定存優惠，App 確認' },
+        { id: 'hkd-bochk', bank: '中銀香港', type: 'TRADITIONAL', r1: null, r3: 2.40, r6: 2.40, r12: null, min: 10000, fund: 'NEW', note: '網上/手機銀行新資金，單名戶口' },
+        { id: 'hkd-hsbc', bank: '滙豐銀行', type: 'TRADITIONAL', r1: null, r3: 2.40, r6: 2.20, r12: null, min: 10000, fund: 'NEW', note: '網上合資格新資金（HSBC One/卓越理財）' },
+        { id: 'hkd-hangseng', bank: '恒生銀行', type: 'TRADITIONAL', r1: null, r3: 2.40, r6: 2.20, r12: null, min: 10000, fund: 'NEW', note: '個人 e-Banking / Mobile App 新資金' },
+        { id: 'hkd-za', bank: '眾安銀行 (ZA Bank)', type: 'DIGITAL', r1: 0.10, r3: 0.51, r6: 1.61, r12: 2.01, min: 1, fund: 'ANY', note: 'App 開立基本定存利率' }
+      ],
+      usd: [
+        { id: 'usd-ocbc', bank: '華僑銀行 (OCBC)', type: 'TRADITIONAL', r1: null, r3: null, r6: 4.40, r12: 4.50, min: 12800, fund: 'NEW', note: '宏富理財私人客戶，等值HK$10萬新資金分行辦理' },
+        { id: 'usd-fubon', bank: '富邦銀行', type: 'TRADITIONAL', r1: 4.05, r3: 4.60, r6: 4.40, r12: 4.40, min: 128000, fund: 'NEW', note: '新資金經 Fubon+ App/分行；US$65,000級別為4.30%' },
+        { id: 'usd-public', bank: '大眾銀行(香港)', type: 'TRADITIONAL', r1: 3.75, r3: 4.25, r6: 4.30, r12: 4.35, min: 1, fund: 'ANY', note: '無最低存款額限制' },
+        { id: 'usd-airstar', bank: '大象銀行 (前稱天星)', type: 'DIGITAL', r1: 3.00, r3: 3.80, r6: 4.10, r12: 4.30, min: 1, fund: 'ANY', note: '12個月為360天期，無最低門檻' },
+        { id: 'usd-ncb', bank: '南洋商業銀行', type: 'TRADITIONAL', r1: 3.50, r3: 3.90, r6: 4.05, r12: 4.15, min: 13000, fund: 'NEW', note: '網上/手機銀行優惠' },
+        { id: 'usd-icbc', bank: '工銀亞洲', type: 'TRADITIONAL', r1: 3.10, r3: 4.00, r6: 4.00, r12: 4.10, min: 15000, fund: 'ANY', note: 'US$100萬起12個月可達4.30%' },
+        { id: 'usd-shacom', bank: '上海商業銀行', type: 'TRADITIONAL', r1: 3.30, r3: 3.90, r6: 4.00, r12: 4.05, min: 10000, fund: 'ANY', note: '個人網上/流動銀行' },
+        { id: 'usd-mox', bank: 'Mox Bank', type: 'DIGITAL', r1: 3.35, r3: 3.90, r6: 4.00, r12: 4.00, min: 1, fund: 'ANY', note: 'App 開立，低門檻' },
+        { id: 'usd-bea', bank: '東亞銀行', type: 'TRADITIONAL', r1: null, r3: 3.85, r6: 3.95, r12: 3.95, min: 1000, fund: 'ANY', note: '網上/手機銀行' },
+        { id: 'usd-hangseng', bank: '恒生銀行', type: 'TRADITIONAL', r1: null, r3: 3.80, r6: 4.00, r12: 3.60, min: 2000, fund: 'NEW', note: '優越理財或以上新資金，網上/手機理財' },
+        { id: 'usd-dbs', bank: '星展銀行', type: 'TRADITIONAL', r1: 3.00, r3: 3.90, r6: 3.90, r12: 3.70, min: 6000, fund: 'NEW', note: '網上新資金（指定登記6M總年利率4.40%）' },
+        { id: 'usd-fusion', bank: '富融銀行 (Fusion)', type: 'DIGITAL', r1: 3.00, r3: 3.60, r6: 3.60, r12: 3.60, min: 1, fund: 'ANY', note: '無最低存款門檻' },
+        { id: 'usd-scb', bank: '渣打銀行', type: 'TRADITIONAL', r1: null, r3: 3.30, r6: 3.40, r12: 3.40, min: 2000, fund: 'NEW', note: '新資金經 SC Mobile / 網上理財' },
+        { id: 'usd-hsbc', bank: '滙豐銀行 (卓越理財)', type: 'TRADITIONAL', r1: null, r3: 3.30, r6: 3.30, r12: 3.30, min: 2000, fund: 'ANY', note: 'HSBC One 各存期為 3.10%' },
+        { id: 'usd-bochk', bank: '中銀香港', type: 'TRADITIONAL', r1: null, r3: 3.30, r6: 3.30, r12: null, min: 1000, fund: 'ANY', note: '網上/手機銀行' },
+        { id: 'usd-cmb', bank: '招商永隆銀行', type: 'TRADITIONAL', r1: 2.45, r3: 3.10, r6: 3.05, r12: 2.80, min: 1000, fund: 'ANY', note: '分行開立（US$5萬起各存期+0.05%）' },
+        { id: 'usd-za', bank: '眾安銀行 (ZA Bank)', type: 'DIGITAL', r1: 0.10, r3: 0.15, r6: 0.20, r12: 0.20, min: 1, fund: 'ANY', note: '12個月為360天期' }
+      ]
+    };
+
+    const STORAGE_KEY_DATA = 'hk_td_app_data_v1';
+    const STORAGE_KEY_FAVS = 'hk_td_app_favs_v1';
+    const STORAGE_KEY_FEED = 'hk_td_app_feed_v1';
+
+    let appData = cloneData(DEFAULT_DATA);
+    let favorites = new Set();
+    let feedUrl = '';
+
+    const state = {
+      currency: 'HKD',
+      tenor: '3M',
+      bankType: 'ALL',
+      fundType: 'ALL',
+      searchQuery: '',
+      principal: 100000,
+      sortBy: 'rate_desc',
+      showFavoritesOnly: false,
+      fxSpreadCost: false,
+      fxSell: 7.858,
+      fxBuy: 7.808,
+      syncTab: 'feed'
+    };
+
+    let chartInstance = null;
+
+    function cloneData(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function loadPersisted() {
+      try {
+        const savedData = localStorage.getItem(STORAGE_KEY_DATA);
+        if (savedData) {
+          const parsed = JSON.parse(savedData);
+          if (parsed && Array.isArray(parsed.hkd) && Array.isArray(parsed.usd)) {
+            appData = parsed;
+          }
+        }
+        const savedFavs = localStorage.getItem(STORAGE_KEY_FAVS);
+        if (savedFavs) {
+          favorites = new Set(JSON.parse(savedFavs));
+        }
+        const savedFeed = localStorage.getItem(STORAGE_KEY_FEED);
+        if (savedFeed) {
+          feedUrl = savedFeed;
+          document.getElementById('input-feed-url').value = feedUrl;
+        }
+      } catch (e) {
+        // Ignore storage access errors in restricted environments
+      }
+    }
+
+    function savePersistedData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appData));
+      } catch (e) {}
+    }
+
+    function savePersistedFavs() {
+      try {
+        localStorage.setItem(STORAGE_KEY_FAVS, JSON.stringify([...favorites]));
+      } catch (e) {}
+    }
+
+    function savePersistedFeed() {
+      try {
+        localStorage.setItem(STORAGE_KEY_FEED, feedUrl);
+      } catch (e) {}
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-800 text-white'
+          : 'bg-emerald-600 text-white';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-opacity duration-300 ${colors}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function getTenorKey(tenor) {
+      return { '1M': 'r1', '3M': 'r3', '6M': 'r6', '12M': 'r12' }[tenor];
+    }
+
+    function getTenorMonths(tenor) {
+      return { '1M': 1, '3M': 3, '6M': 6, '12M': 12 }[tenor];
+    }
+
+    function getTenorLabel(tenor) {
+      return { '1M': '1個月', '3M': '3個月', '6M': '6個月', '12M': '12個月' }[tenor];
+    }
+
+    function formatMoney(num, curr) {
+      const prefix = curr === 'HKD' ? 'HK$' : 'US$';
+      return prefix + Number(num || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function calcInterest(rate, principal, tenor, currency) {
+      if (rate === null || rate === undefined || isNaN(rate) || principal <= 0) return null;
+      const months = getTenorMonths(tenor);
+      if (currency === 'USD' && state.fxSpreadCost && state.fxSell > 0 && state.fxBuy > 0) {
+        // Treat principal as HKD equivalent to convert to USD and back
+        const hkdPrincipal = principal * state.fxSell;
+        const usdPrincipal = principal;
+        const usdMaturity = usdPrincipal * (1 + (rate / 100) * (months / 12));
+        const hkdMaturity = usdMaturity * state.fxBuy;
+        return hkdMaturity - hkdPrincipal; // Net HKD gain after round-trip FX
+      }
+      return principal * (rate / 100) * (months / 12);
+    }
+
+    function getFilteredList() {
+      const list = appData[state.currency.toLowerCase()] || [];
+      const tKey = getTenorKey(state.tenor);
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = list.filter(item => {
+        if (state.bankType !== 'ALL' && item.type !== state.bankType) return false;
+        if (state.fundType !== 'ALL' && item.fund !== state.fundType) return false;
+        if (state.showFavoritesOnly && !favorites.has(item.id)) return false;
+        if (q) {
+          const hay = `${item.bank} ${item.note}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (state.sortBy === 'min_asc') {
+          return (a.min || 0) - (b.min || 0);
+        }
+        if (state.sortBy === 'bank_asc') {
+          return a.bank.localeCompare(b.bank, 'zh-HK');
+        }
+        const ra = a[tKey] ?? -1;
+        const rb = b[tKey] ?? -1;
+        if (rb !== ra) return rb - ra;
+        return (a.min || 0) - (b.min || 0);
+      });
+
+      return filtered;
+    }
+
+    function renderControls() {
+      const isHKD = state.currency === 'HKD';
+      const btnHkd = document.getElementById('btn-curr-hkd');
+      const btnUsd = document.getElementById('btn-curr-usd');
+
+      btnHkd.className = `px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${isHKD ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+      btnUsd.className = `px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${!isHKD ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+
+      document.getElementById('principal-curr-label').textContent = state.currency;
+      document.getElementById('principal-prefix').textContent = isHKD ? 'HK$' : 'US$';
+      document.getElementById('fx-spread-box').classList.toggle('hidden', isHKD);
+      document.getElementById('fx-rates-inputs').classList.toggle('hidden', !state.fxSpreadCost);
+
+      document.querySelectorAll('.tenor-btn').forEach(btn => {
+        const active = btn.dataset.tenor === state.tenor;
+        btn.className = `tenor-btn py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${
+          active
+            ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+        }`;
+      });
+
+      const quickContainer = document.getElementById('quick-amounts');
+      const presets = isHKD
+        ? [
+            { label: 'HK$1萬', val: 10000 },
+            { label: 'HK$10萬', val: 100000 },
+            { label: 'HK$50萬', val: 500000 },
+            { label: 'HK$100萬', val: 1000000 }
+          ]
+        : [
+            { label: 'US$2,000', val: 2000 },
+            { label: 'US$1.5萬', val: 15000 },
+            { label: 'US$6.5萬', val: 65000 },
+            { label: 'US$12.8萬', val: 128000 }
+          ];
+      quickContainer.innerHTML = presets.map(p => `
+        <button type="button" data-preset-val="${p.val}" class="preset-btn px-2.5 py-1 rounded-lg border text-[11px] font-medium transition ${
+          Number(state.principal) === p.val
+            ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+        }">${p.label}</button>
+      `).join('');
+
+      document.getElementById('fav-count').textContent = favorites.size;
+      const favBtn = document.getElementById('btn-toggle-fav');
+      favBtn.className = `inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs sm:text-sm font-medium transition ${
+        state.showFavoritesOnly
+          ? 'border-amber-400 bg-amber-50 text-amber-700'
+          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+      }`;
+
+      document.getElementById('last-updated-label').textContent = appData.lastUpdated || '2026-12-15';
+    }
+
+    function renderKPIs() {
+      const fullList = appData[state.currency.toLowerCase()] || [];
+      const tKey = getTenorKey(state.tenor);
+      const valid = fullList.filter(i => i[tKey] !== null && i[tKey] !== undefined).sort((a, b) => b[tKey] - a[tKey]);
+      const best = valid[0];
+
+      document.getElementById('kpi-tenor-badge').textContent = getTenorLabel(state.tenor);
+      if (best) {
+        document.getElementById('kpi-best-bank').textContent = best.bank;
+        document.getElementById('kpi-best-rate').textContent = `${best[tKey].toFixed(2)}%`;
+        document.getElementById('kpi-best-min').textContent = `起存額 ${formatMoney(best.min, state.currency)}`;
+
+        const est = calcInterest(best[tKey], state.principal, state.tenor, state.currency);
+        if (state.currency === 'USD' && state.fxSpreadCost) {
+          document.getElementById('kpi-est-interest').textContent = `HK$${Number(est || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+          document.getElementById('kpi-est-desc').textContent = '已扣減來回換匯差價淨回報';
+          document.getElementById('kpi-est-sub').textContent = `本金 US$${Number(state.principal).toLocaleString('en-US')} @ ${best[tKey].toFixed(2)}%`;
+        } else {
+          document.getElementById('kpi-est-interest').textContent = formatMoney(est, state.currency);
+          document.getElementById('kpi-est-desc').textContent = `以本金 ${formatMoney(state.principal, state.currency)} 估算`;
+          document.getElementById('kpi-est-sub').textContent = `年利率 ${best[tKey].toFixed(2)}% · 存期 ${getTenorLabel(state.tenor)}`;
+        }
+      } else {
+        document.getElementById('kpi-best-bank').textContent = '暫無數據';
+        document.getElementById('kpi-best-rate').textContent = '--%';
+        document.getElementById('kpi-best-min').textContent = '--';
+        document.getElementById('kpi-est-interest').textContent = '--';
+      }
+
+      const best12 = [...fullList].filter(i => i.r12 !== null && i.r12 !== undefined).sort((a, b) => b.r12 - a.r12)[0];
+      if (best12) {
+        document.getElementById('kpi-12m-bank').textContent = `${best12.bank} (${formatMoney(best12.min, state.currency)}起)`;
+        document.getElementById('kpi-12m-rate').textContent = `${best12.r12.toFixed(2)}%`;
+      }
+    }
+
+    function renderChart(filteredList) {
+      const tKey = getTenorKey(state.tenor);
+      const currName = state.currency === 'HKD' ? '港元' : '美元';
+      document.getElementById('chart-title').textContent = `${currName} ${getTenorLabel(state.tenor)}定期存款利率排行榜 (Top 8)`;
+
+      const top8 = filteredList
+        .filter(i => i[tKey] !== null && i[tKey] !== undefined)
+        .sort((a, b) => b[tKey] - a[tKey])
+        .slice(0, 8);
+
+      const labels = top8.map(i => i.bank);
+      const values = top8.map(i => i[tKey]);
+      const bgColors = top8.map((i, idx) => idx === 0 ? '#059669' : i.type === 'DIGITAL' ? '#0ea5e9' : '#334155');
+
+      const ctx = document.getElementById('rates-chart').getContext('2d');
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: '年利率 (%)',
+            data: values,
+            backgroundColor: bgColors,
+            borderRadius: 6,
+            barThickness: 20
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${ctx.parsed.x.toFixed(2)}% p.a.`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: { callback: v => v + '%', font: { size: 11 } }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { font: { size: 11, weight: '500' } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTable(filteredList) {
+      const tbody = document.getElementById('rates-tbody');
+      const emptyEl = document.getElementById('empty-state');
+      const tKey = getTenorKey(state.tenor);
+
+      if (filteredList.length === 0) {
+        tbody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      const maxRate = Math.max(...filteredList.map(i => i[tKey] ?? -1));
+
+      tbody.innerHTML = filteredList.map(item => {
+        const isFav = favorites.has(item.id);
+        const meetsMin = Number(state.principal) >= (item.min || 0);
+        const selectedRate = item[tKey];
+        const est = calcInterest(selectedRate, state.principal, state.tenor, state.currency);
+
+        const formatCell = (val, key) => {
+          const isSelectedCol = key === tKey;
+          if (val === null || val === undefined) {
+            return `<td class="py-3 px-2 text-right tabular-nums text-slate-300 ${isSelectedCol ? 'bg-emerald-50/40' : ''}">--</td>`;
+          }
+          const isTop = isSelectedCol && val === maxRate && maxRate > 0;
+          return `<td class="py-3 px-2 text-right tabular-nums ${isSelectedCol ? 'bg-emerald-50/60 font-bold text-slate-900' : 'text-slate-600'}">
+            <span class="${isTop ? 'inline-block px-1.5 py-0.5 rounded bg-emerald-600 text-white' : ''}">${val.toFixed(2)}%</span>
+          </td>`;
+        };
+
+        const typeBadge = item.type === 'DIGITAL'
+          ? '<span class="inline-block px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-semibold">數字銀行</span>'
+          : '<span class="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">傳統銀行</span>';
+
+        const fundBadge = item.fund === 'NEW'
+          ? '<span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold mr-1">新資金</span>'
+          : '<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold mr-1">不限資金</span>';
+
+        let estDisplay = '<span class="text-slate-300">--</span>';
+        if (est !== null) {
+          if (state.currency === 'USD' && state.fxSpreadCost) {
+            const cls = est >= 0 ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-semibold';
+            estDisplay = `<span class="${cls}">HK$${Number(est).toLocaleString('en-US', { maximumFractionDigits: 0 })}</span>`;
+          } else {
+            estDisplay = `<span class="text-slate-900 font-semibold">${formatMoney(est, state.currency)}</span>`;
+          }
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 pl-4 pr-2">
+              <button type="button" data-fav-id="${item.id}" class="fav-toggle-btn p-1 rounded-lg hover:bg-slate-100 transition ${isFav ? 'text-amber-500' : 'text-slate-300 hover:text-slate-400'}" title="收藏銀行">
+                <i data-lucide="star" class="w-4 h-4 ${isFav ? 'fill-amber-400' : ''}"></i>
+              </button>
+            </td>
+            <td class="py-3 px-3">
+              <div class="font-semibold text-slate-900">${escapeHtml(item.bank)}</div>
+              <div class="mt-0.5">${typeBadge}</div>
+            </td>
+            ${formatCell(item.r1, 'r1')}
+            ${formatCell(item.r3, 'r3')}
+            ${formatCell(item.r6, 'r6')}
+            ${formatCell(item.r12, 'r12')}
+            <td class="py-3 px-3 text-right tabular-nums">
+              <div class="font-medium ${meetsMin ? 'text-slate-700' : 'text-rose-600'}">${formatMoney(item.min, state.currency)}</div>
+              ${!meetsMin ? '<div class="text-[10px] text-rose-500">高於輸入本金</div>' : ''}
+            </td>
+            <td class="py-3 px-3 text-right tabular-nums">${estDisplay}</td>
+            <td class="py-3 px-3 max-w-xs">
+              <div class="text-xs text-slate-600 leading-snug">${fundBadge}${escapeHtml(item.note || '')}</div>
+            </td>
+            <td class="py-3 pl-2 pr-4 text-right">
+              <button type="button" data-edit-id="${item.id}" class="edit-row-btn inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
+                <i data-lucide="pencil" class="w-3 h-3"></i>
+                <span>編輯</span>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderAll() {
+      const filtered = getFilteredList();
+      renderControls();
+      renderKPIs();
+      renderChart(filtered);
+      renderTable(filtered);
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    // Sync Modal Tabs
+    function renderSyncTabs() {
+      document.querySelectorAll('.sync-tab-btn').forEach(btn => {
+        const active = btn.dataset.syncTab === state.syncTab;
+        btn.className = `sync-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }`;
+      });
+      ['feed', 'import', 'guide'].forEach(tab => {
+        document.getElementById(`sync-panel-${tab}`).classList.toggle('hidden', state.syncTab !== tab);
+      });
+    }
+
+    async function fetchRemoteFeed(url, silent = false) {
+      const statusEl = document.getElementById('feed-status-msg');
+      if (!url || !url.startsWith('https://')) {
+        if (!silent) {
+          statusEl.className = 'text-xs rounded-xl p-3 bg-rose-50 text-rose-700';
+          statusEl.textContent = '請輸入有效的 https:// 公開 JSON 網址。';
+          statusEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      try {
+        if (!silent) {
+          statusEl.className = 'text-xs rounded-xl p-3 bg-slate-100 text-slate-700';
+          statusEl.textContent = '正在同步最新利率數據...';
+          statusEl.classList.remove('hidden');
+        }
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (!json || !Array.isArray(json.hkd) || !Array.isArray(json.usd)) {
+          throw new Error('JSON 格式不正確，須包含 hkd 與 usd 陣列');
+        }
+        appData = json;
+        feedUrl = url;
+        savePersistedData();
+        savePersistedFeed();
+        renderAll();
+        if (!silent) {
+          statusEl.className = 'text-xs rounded-xl p-3 bg-emerald-50 text-emerald-700';
+          statusEl.textContent = `同步成功！數據更新日期：${appData.lastUpdated || '今日'}`;
+        }
+        showToast('已成功同步最新定存利率');
+      } catch (err) {
+        if (!silent) {
+          statusEl.className = 'text-xs rounded-xl p-3 bg-rose-50 text-rose-700';
+          statusEl.textContent = `同步失敗：${err.message}。請確認網址公開且允許跨網域存取。`;
+        }
+      }
+    }
+
+    function openEditModal(id) {
+      const list = appData[state.currency.toLowerCase()];
+      const item = list.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('edit-bank-id').value = item.id;
+      document.getElementById('edit-modal-title').textContent = `編輯：${item.bank} (${state.currency})`;
+      document.getElementById('edit-curr-label').textContent = state.currency;
+      document.getElementById('edit-r1').value = item.r1 ?? '';
+      document.getElementById('edit-r3').value = item.r3 ?? '';
+      document.getElementById('edit-r6').value = item.r6 ?? '';
+      document.getElementById('edit-r12').value = item.r12 ?? '';
+      document.getElementById('edit-min').value = item.min ?? 1;
+      document.getElementById('edit-note').value = item.note ?? '';
+      document.getElementById('edit-modal').classList.remove('hidden');
+    }
+
+    function exportCSV() {
+      const list = getFilteredList();
+      const headers = ['銀行', '類別', '1個月(%)', '3個月(%)', '6個月(%)', '12個月(%)', `最低起存額(${state.currency})`, '資金要求', '備註'];
+      const rows = list.map(i => [
+        i.bank,
+        i.type === 'DIGITAL' ? '數字銀行' : '傳統銀行',
+        i.r1 ?? '',
+        i.r3 ?? '',
+        i.r6 ?? '',
+        i.r12 ?? '',
+        i.min,
+        i.fund === 'NEW' ? '新資金' : '不限新舊資金',
+        `"${(i.note || '').replace(/"/g, '""')}"`
+      ].join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hk_td_rates_${state.currency}_${appData.lastUpdated || 'today'}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`已匯出 ${state.currency} 定存利率 CSV`);
+    }
+
+    // Wire Up Event Listeners
+    document.getElementById('btn-curr-hkd').addEventListener('click', () => {
+      if (state.currency !== 'HKD') {
+        state.currency = 'HKD';
+        state.principal = 100000;
+        document.getElementById('input-principal').value = state.principal;
+        renderAll();
+      }
+    });
+
+    document.getElementById('btn-curr-usd').addEventListener('click', () => {
+      if (state.currency !== 'USD') {
+        state.currency = 'USD';
+        state.principal = 15000;
+        document.getElementById('input-principal').value = state.principal;
+        renderAll();
+      }
+    });
+
+    document.querySelectorAll('.tenor-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tenor = btn.dataset.tenor;
+        renderAll();
+      });
+    });
+
+    document.getElementById('input-principal').addEventListener('input', e => {
+      const val = parseFloat(e.target.value);
+      state.principal = isNaN(val) || val < 0 ? 0 : val;
+      renderAll();
+    });
+
+    document.getElementById('quick-amounts').addEventListener('click', e => {
+      const btn = e.target.closest('.preset-btn');
+      if (!btn) return;
+      state.principal = Number(btn.dataset.presetVal);
+      document.getElementById('input-principal').value = state.principal;
+      renderAll();
+    });
+
+    document.getElementById('chk-fx-spread').addEventListener('change', e => {
+      state.fxSpreadCost = e.target.checked;
+      renderAll();
+    });
+
+    document.getElementById('input-fx-sell').addEventListener('input', e => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v) && v > 0) { state.fxSell = v; renderAll(); }
+    });
+
+    document.getElementById('input-fx-buy').addEventListener('input', e => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v) && v > 0) { state.fxBuy = v; renderAll(); }
+    });
+
+    document.getElementById('input-search').addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('select-bank-type').addEventListener('change', e => {
+      state.bankType = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('select-fund-type').addEventListener('change', e => {
+      state.fundType = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('select-sort').addEventListener('change', e => {
+      state.sortBy = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('btn-toggle-fav').addEventListener('click', () => {
+      state.showFavoritesOnly = !state.showFavoritesOnly;
+      renderAll();
+    });
+
+    document.getElementById('btn-reset-filters').addEventListener('click', () => {
+      state.bankType = 'ALL';
+      state.fundType = 'ALL';
+      state.searchQuery = '';
+      state.showFavoritesOnly = false;
+      document.getElementById('input-search').value = '';
+      document.getElementById('select-bank-type').value = 'ALL';
+      document.getElementById('select-fund-type').value = 'ALL';
+      renderAll();
+    });
+
+    // Event delegation for table row buttons
+    document.getElementById('rates-tbody').addEventListener('click', e => {
+      const favBtn = e.target.closest('.fav-toggle-btn');
+      if (favBtn) {
+        const id = favBtn.dataset.favId;
+        if (favorites.has(id)) favorites.delete(id);
+        else favorites.add(id);
+        savePersistedFavs();
+        renderAll();
+        return;
+      }
+      const editBtn = e.target.closest('.edit-row-btn');
+      if (editBtn) {
+        openEditModal(editBtn.dataset.editId);
+      }
+    });
+
+    // Edit Modal Listeners
+    document.getElementById('btn-close-edit').addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
+    document.getElementById('btn-cancel-edit').addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
+
+    document.getElementById('edit-rate-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('edit-bank-id').value;
+      const list = appData[state.currency.toLowerCase()];
+      const item = list.find(i => i.id === id);
+      if (!item) return;
+
+      const parseOpt = val => val === '' ? null : parseFloat(val);
+      item.r1 = parseOpt(document.getElementById('edit-r1').value);
+      item.r3 = parseOpt(document.getElementById('edit-r3').value);
+      item.r6 = parseOpt(document.getElementById('edit-r6').value);
+      item.r12 = parseOpt(document.getElementById('edit-r12').value);
+      item.min = parseFloat(document.getElementById('edit-min').value) || 1;
+      item.note = document.getElementById('edit-note').value.trim();
+
+      const today = new Date().toISOString().slice(0, 10);
+      appData.lastUpdated = today;
+      savePersistedData();
+      document.getElementById('edit-modal').classList.add('hidden');
+      renderAll();
+      showToast(`已更新 ${item.bank} 的利率`);
+    });
+
+    // Sync Modal Listeners
+    document.getElementById('btn-open-sync').addEventListener('click', () => {
+      renderSyncTabs();
+      document.getElementById('sync-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-close-sync').addEventListener('click', () => {
+      document.getElementById('sync-modal').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.sync-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.syncTab = btn.dataset.syncTab;
+        renderSyncTabs();
+      });
+    });
+
+    document.getElementById('btn-fetch-feed').addEventListener('click', () => {
+      const url = document.getElementById('input-feed-url').value.trim();
+      fetchRemoteFeed(url, false);
+    });
+
+    document.getElementById('btn-download-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rates.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('已下載 rates.json 範本');
+    });
+
+    document.getElementById('btn-apply-json').addEventListener('click', () => {
+      const raw = document.getElementById('textarea-json-import').value.trim();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.hkd) || !Array.isArray(parsed.usd)) {
+          throw new Error('缺少 hkd 或 usd 陣列');
+        }
+        appData = parsed;
+        savePersistedData();
+        renderAll();
+        document.getElementById('sync-modal').classList.add('hidden');
+        showToast('已套用自訂 JSON 數據');
+      } catch (err) {
+        showToast(`JSON 解析失敗：${err.message}`, 'error');
+      }
+    });
+
+    document.getElementById('btn-reset-default-data').addEventListener('click', () => {
+      appData = cloneData(DEFAULT_DATA);
+      savePersistedData();
+      renderAll();
+      document.getElementById('sync-modal').classList.add('hidden');
+      showToast('已恢復內建 2026-12-15 數據', 'info');
+    });
+
+    document.getElementById('btn-copy-gha').addEventListener('click', () => {
+      const text = document.getElementById('gha-code').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('已複製 GitHub Actions YAML')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製 GitHub Actions YAML');
+      } catch (e) {
+        showToast('複製失敗，請手動選取文字', 'error');
+      }
+      ta.remove();
+    }
+
+    document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+
+    // Init
+    loadPersisted();
+    renderAll();
+    if (feedUrl && feedUrl.startsWith('https://')) {
+      fetchRemoteFeed(feedUrl, true);
+    }
+  </script>
+</body>
+</html>
