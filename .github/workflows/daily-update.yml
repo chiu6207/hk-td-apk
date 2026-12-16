@@ -1,0 +1,25 @@
+name: Daily HK Time Deposit Update
+on:
+  schedule:
+    - cron: '30 1 * * *' # 每日 UTC 01:30 = 香港時間 09:30
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-rates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4
+      - run: python scripts/scrape_hk_rates.py
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add rates.json
+          git commit -m "Update HKD/USD TD rates $(date +%F)" || exit 0
+          git push
