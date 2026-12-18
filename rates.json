@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-17",
+  "lastUpdated": "2026-12-18",
   "hkd": [
     {
       "id": "hkd-auto-1",
@@ -153,9 +153,9 @@
       "r3": null,
       "r6": null,
       "r12": 1.0,
-      "min": 2600,
+      "min": 3100,
       "fund": "ANY",
-      "note": "HK$2,600"
+      "note": "HK$3,100"
     }
   ],
   "usd": [
